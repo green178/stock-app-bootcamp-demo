@@ -1,0 +1,1306 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>わが家の在庫管理｜BootCamp体験版</title>
+ <style>
+  body {
+    font-family: "Hiragino Sans", "Yu Gothic", sans-serif;
+    margin: 0;
+    background-color: #f7fff4;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Ctext x='18' y='42' font-size='20' fill='%23b8ddb4' fill-opacity='0.35'%3E%E2%98%98%3C/text%3E%3Ctext x='72' y='88' font-size='16' fill='%23c8e8c3' fill-opacity='0.35'%3E%E2%98%98%3C/text%3E%3C/svg%3E");
+    background-repeat: repeat;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  .app-scroll { overflow: auto; min-width: 0; padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
+  #appNavigation {
+    padding: 5px max(8px, env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+    background: #f1f8ef;
+    border-top: 1px solid #cfe2d0;
+  }
+  .app-nav-buttons {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    max-width: 620px;
+    margin: 0 auto;
+  }
+  .app-nav-buttons button {
+    display: grid;
+    place-content: center;
+    gap: 2px;
+    min-height: 52px;
+    padding: 4px 2px;
+    color: #41674b;
+    background: transparent;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+  .app-nav-buttons button:hover { background: #e3f0e3; }
+  .app-nav-buttons button[aria-current="page"] { background: #d5ead5; color: #244c31; }
+  .app-nav-icon { font-size: 19px; }
+
+  main {
+    max-width: 620px;
+    margin: 40px auto;
+    background: rgba(255, 255, 255, 0.92);
+    padding: 32px;
+    border-radius: 24px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  }
+
+  h1 {
+    color: #4c8b5a;
+    font-size: 2rem;
+    margin-bottom: 8px;
+  }
+
+  p {
+    color: #5f6f61;
+    margin-bottom: 24px;
+  }
+
+  form {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+
+  input {
+    padding: 12px 14px;
+    border: 1px solid #d9e8d6;
+    border-radius: 12px;
+    font-size: 16px;
+    background: #fffdfa;
+  }
+
+  button {
+    padding: 12px 16px;
+    border: none;
+    border-radius: 12px;
+    background: #8fcf9a;
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: #7ec58b;
+  }
+
+  details {
+    margin-top: 24px;
+    background: #f9fff8;
+    border: 1px solid #e0efdd;
+    border-radius: 16px;
+    padding: 14px 16px;
+  }
+
+  summary {
+    cursor: pointer;
+    font-weight: bold;
+    color: #4c8b5a;
+    font-size: 1.1rem;
+  }
+
+  ul {
+    list-style: none;
+    padding: 0;
+    margin-top: 16px;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 12px;
+    margin-bottom: 10px;
+    background: #ffffff;
+    border: 1px solid #edf5ea;
+    border-radius: 14px;
+  }
+
+  li span {
+    flex: 1;
+    min-width: 180px;
+  }
+
+  #saveQuantityButton {
+    background: #83c694;
+    color: #244c31;
+  }
+
+  #saveQuantityButton:hover {
+    background: #72b985;
+  }
+/* スマホ用のデザイン */
+@media (max-width: 480px) {
+  main {
+    box-sizing: border-box;
+    width: auto;
+    margin: 12px;
+    padding: 18px;
+    border-radius: 18px;
+  }
+
+  h1 {
+    font-size: 1.35rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+
+  form {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  form button {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+  }
+
+  details {
+    padding: 12px;
+  }
+
+  li span {
+    flex: 0 0 100%;
+    min-width: 0;
+  }
+
+  li button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+/* イルカのメッセージ */
+#dolphinMessage {
+  align-items: center;
+  gap: 12px;
+  padding: 15px;
+  margin: 18px 0;
+  background: #eaf8fc;
+  border: 1px solid #c5e9f2;
+  border-radius: 18px;
+}
+
+.dolphin-icon {
+  font-size: 36px;
+  animation: dolphinFloat 2s ease-in-out 3;
+}
+
+#dolphinText {
+  margin: 0;
+  color: #477b89;
+  line-height: 1.6;
+}
+
+@keyframes dolphinFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+/* ホーム画面：スマホでも2列で並ぶメニュー */
+.home-intro { margin: 12px 0 18px; }
+.home-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.home-tile {
+  box-sizing: border-box; display: flex; flex-direction: column;
+  justify-content: center; align-items: center; min-height: 138px;
+  gap: 7px; padding: 15px 9px; border: 1px solid transparent;
+  border-radius: 18px; text-decoration: none; text-align: center;
+  color: #315c43; font: inherit; cursor: pointer;
+}
+.home-tile:hover { filter: brightness(0.98); }
+.home-tile .tile-icon { font-size: 31px; line-height: 1.2; }
+.home-tile .tile-name { font-size: 16px; font-weight: bold; line-height: 1.4; }
+.home-tile .tile-desc { font-size: 12px; line-height: 1.5; font-weight: normal; }
+.home-tile .tile-status { font-size: 11px; font-weight: bold; }
+.tile-stock { background: #fff0dd; color: #7a5632; }
+.tile-shopping { background: #e7f2df; color: #416443; }
+.tile-history { background: #f3e9f9; color: #775b88; }
+.home-tile[disabled] { opacity: 0.64; cursor: default; }
+.home-note { margin-top: 18px; margin-bottom: 0; font-size: 13px; line-height: 1.7; }
+.stock-notices { margin:12px 0; padding:10px 13px; border-radius:14px; background:#f7fcf5; }
+.stock-notices-head { color:#416f4e; font-size:15px; }
+.stock-notices-head span { margin-left:6px; font-size:13px; }
+.stock-notices ul { margin:0; }
+.stock-notices li { display:flex; justify-content:space-between; gap:4px 12px; margin:7px 0 0; padding:7px 10px; border-radius:9px; }
+.stock-notice-name { min-width:0; color:#354c39; font-size:14px; overflow-wrap:anywhere; }
+.stock-notice-status { font-size:12px; }
+.stock-notice-low .stock-notice-status { color:#765917; }
+.stock-notice-out .stock-notice-status { color:#8d3f47; }
+.stock-notices p { margin:8px 0 0; font-size:13px; }
+#backHomeButton, #shoppingBackButton { background: #e6f1e5; color: #416f4e; margin: 8px 0 12px; }
+#backHomeButton:hover, #shoppingBackButton:hover { background: #d5ead5; }
+.inventory-top-actions { display:flex; flex-wrap:wrap; gap:9px; margin:10px 0 14px; }
+.inventory-top-actions button { flex:1 1 145px; min-height:48px; }
+.inventory-top-actions .stock-primary-action { color:#315e40; background:#dcefe0; border:1px solid #c4dfc9; }
+.inventory-top-actions .stock-primary-action:hover { background:#cde6d2; }
+.manual-stock-entry { margin:12px 0 16px; padding:14px; border:1px solid #dcebd9; border-radius:15px; background:#f8fcf7; }
+.manual-stock-entry h3 { margin:0 0 9px; color:#416f4e; font-size:16px; }
+.manual-stock-entry form { display:block; margin:0; }
+.manual-stock-entry .field-note { margin-top:10px; }
+.manual-stock-entry button[type=submit] { min-height:46px; color:#244c31; background:#83c694; }
+.manual-stock-entry button[type=submit]:hover { background:#72b985; }
+@media (max-width: 480px) {
+  .home-grid { gap: 10px; }
+  .home-tile { min-height: 132px; padding: 12px 6px; }
+  .home-tile .tile-name { font-size: 14px; }
+  .home-tile .tile-desc { font-size: 11px; }
+}
+
+/* 食品の分類・期限確認 */
+.stock-editor-grid label { display:flex; flex-direction:column; gap:5px; min-width:0; font-size:13px; color:#52725b; font-weight:bold; }
+.stock-editor-grid select, .stock-editor-grid input { box-sizing:border-box; width:100%; min-width:0; min-height:44px; padding:9px; font-size:16px; border:1px solid #c5d9ca; border-radius:10px; background:#fff; color:#384e3d; }
+.field-note { grid-column:1/-1; font-size:12px; color:#647867; margin:-3px 0 0; }
+.expiry-panel { background:#fffaf1; border:1px solid #efdfbf; border-radius:14px; padding:10px 13px; margin:12px 0; }
+.expiry-panel summary {font-size:15px;color:#80633c}
+.expiry-panel h3 { font-size:15px; margin:0 0 7px; color:#80633c; }
+.expiry-panel p { margin:6px 0; font-size:12px; line-height:1.5; }
+#expiryAlerts { list-style:none; padding:0; margin:9px 0; }
+#expiryAlerts li { display:block; margin-bottom:7px; padding:10px 12px; font-size:14px; line-height:1.5; background:white; border:1px solid #eedfc6; }
+#expiryAlerts .alert-label { color:#9b503c; font-size:12px; font-weight:bold; }
+#inventoryTitle { margin:14px 0 8px; color:#416f4e; }
+#inventoryCount { font-size:13px; margin-left:5px; }
+.stock-save-bar { position:sticky; top:0; z-index:1; display:flex; align-items:center; gap:8px 12px; flex-wrap:wrap; padding:9px; background:#f1f8ef; border:1px solid #dcebd9; border-radius:12px; }
+.stock-save-status { margin:0; color:#416f4e; font-size:13px; }
+.stock-save-status:empty { display:none; }
+#inventoryStatus { flex-basis:100%; }
+.stock-save-status.stock-error { color:#a33e42; }
+#saveQuantityButton { min-height:44px; }
+#saveQuantityButton:disabled, .stock-controls button:disabled { opacity:.53; cursor:default; }
+.stock-item { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px 12px; }
+.stock-head { grid-column:1/-1; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:10px; }
+.stock-summary { min-width:0; overflow-wrap:anywhere; }
+.stock-summary strong { display:block; color:#36533c; }
+.stock-summary small { display:block; margin-top:4px; font-size:13px; color:#526b58; }
+.stock-controls { display:grid; grid-template-columns:44px minmax(42px,auto) 44px; align-items:center; gap:6px; text-align:center; }
+.stock-controls button { height:44px; padding:0; color:#244c31; background:#83c694; font-size:22px; }
+.stock-controls output { font-weight:bold; color:#315e40; font-variant-numeric:tabular-nums; }
+.stock-pending { border-color:#86b98d; background:#f7fcf5; }
+.stock-edit-toggle { justify-self:start; background:#e5f0e7; color:#386d4b; font-size:13px; padding:8px 12px; min-height:44px; }
+.stock-editor-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.stock-editor h3 { margin:0 0 12px; color:#416f4e; overflow-wrap:anywhere; }
+.stock-editor details { margin-top:14px; padding:8px 12px; }
+.stock-editor summary { font-size:14px; }
+.stock-editor button.delete-stock, .shopping-row button.delete-stock { margin-top:8px; min-height:44px; color:#8a3f45; background:#f9e4e8; border:1px solid #efd1d4; overflow-wrap:anywhere; }
+.stock-editor button.delete-stock:hover, .shopping-row button.delete-stock:hover { background:#f2ced7; }
+.stock-editor button.delete-stock { width:100%; }
+.stock-panel-title { color:#4c8b5a; font-size:1.25rem; }
+.shopping-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px 12px; }
+.shopping-row .stock-summary { grid-column:1/-1; }
+.shopping-check { display:flex; align-items:center; gap:8px; min-height:44px; width:fit-content; cursor:pointer; color:#386d4b; }
+.shopping-check input { width:20px; height:20px; margin:0; accent-color:#4c8b5a; }
+.shopping-row.is-purchased { background:#f4f8f2; }
+.shopping-row .stock-notice-status { font-size:13px; }
+#shoppingStatus { flex-basis:100%; }
+#shoppingEntry .stock-editor-grid { grid-template-columns:1fr; }
+.stock-blank { font-size:13px; color:#526b58; }
+@media(max-width:420px) {
+  .stock-head { grid-template-columns:1fr; }
+  .stock-controls { justify-self:start; }
+  .stock-editor-grid { grid-template-columns:1fr; }
+}
+.category-manage-button { min-height:44px; padding:10px 14px; color:#416f4e; background:#e6f1e5; border:1px solid #cfe2d0; }
+.category-manage-button:hover { background:#d5ead5; }
+.category-manager-dialog { box-sizing:border-box; width:min(520px,calc(100% - 28px)); max-height:85vh; padding:20px; border:1px solid #cfe2d0; border-radius:18px; color:#384e3d; background:#fff; }
+.category-manager-dialog::backdrop { background:rgba(30,50,35,.42); }
+.category-manager-dialog form { display:block; margin:0; }
+.category-manager-dialog h2 { margin:0 0 8px; color:#4c8b5a; font-size:1.25rem; }
+.category-manager-dialog p { font-size:13px; line-height:1.65; margin:8px 0 14px; }
+.category-manager-list { display:grid; gap:10px; max-height:38vh; overflow:auto; padding:2px; }
+.category-manager-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px; border:1px solid #e1eddd; border-radius:12px; background:#f8fcf7; }
+.category-manager-label { min-width:0; overflow-wrap:anywhere; color:#384e3d; font-size:15px; font-weight:bold; }
+.category-manager-row-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; }
+.category-manager-row-actions button { min-height:44px; padding:8px 11px; white-space:nowrap; }
+.category-manager-row-actions .category-delete-button,.category-delete-confirm { color:#8a3f45; background:#f9e4e8; border:1px solid #efd1d4; }
+.category-manager-row-actions button:disabled { opacity:.52; cursor:not-allowed; }
+.category-manager-new { display:flex; flex-direction:column; gap:5px; color:#52725b; font-size:13px; font-weight:bold; }
+.category-manager-new input,.category-manager-new select { box-sizing:border-box; width:100%; min-width:0; padding:11px; border:1px solid #c5d9ca; border-radius:10px; background:#fffdfa; color:#384e3d; font:inherit; font-size:16px; }
+.category-add-button { width:100%; margin-top:12px; min-height:46px; }
+.category-field-error { display:block; color:#a33e42; font-size:12px; font-weight:normal; }
+.category-field-error[hidden] { display:none; }
+#categoryManagerStatus { min-height:1.6em; color:#45694c; }
+.category-manager-actions { display:flex; gap:10px; margin-top:12px; }
+.category-manager-actions button { flex:1; min-height:46px; }
+.category-manager-actions .category-manager-close { color:#42674b; background:#e9f2e8; }
+@media(max-width:480px) { .category-manager-dialog { padding:16px; } .category-manager-actions { flex-direction:column; } .category-manager-row { align-items:flex-start; flex-direction:column; } .category-manager-row-actions { justify-content:flex-start; width:100%; } }
+
+/* レシートごとの購入履歴。データの削除・上書きは行わない */
+#historyBackButton{background:#e6f1e5;color:#416f4e;margin:8px 0 12px}
+.history-card{background:#fff;border:1px solid #ddebdc;border-radius:15px;padding:15px;margin:13px 0}
+.history-card h3{font-size:16px;color:#315e40;margin:0 0 8px;line-height:1.5}
+.history-card p{font-size:13px;line-height:1.6;margin:4px 0 10px}
+.history-card ul{padding:0;margin:10px 0 0}
+.history-card li{display:flex;justify-content:space-between;align-items:start;gap:12px;font-size:14px;padding:8px 0;border:0;border-bottom:1px solid #eff2ef;border-radius:0;margin:0}
+.history-card li span{flex:1;min-width:0;overflow-wrap:anywhere}
+.history-card li small{text-align:right;white-space:nowrap;color:#546e5b;font-size:13px}
+#historyEmpty{font-size:14px;line-height:1.7}
+.history-note{font-size:12px;line-height:1.7;color:#607463}
+.history-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.history-card h3{flex:1}
+.history-paid-total{flex:none;text-align:right;color:#315e40;font-size:18px;font-weight:800}
+.history-paid-total small{display:block;font-size:11px;font-weight:600;color:#66796a}
+.history-card details{margin-top:10px;padding:10px 12px}
+.history-edit-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.history-edit-grid label,.history-edit-item label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#526b58}
+.history-edit-grid input,.history-edit-item input,.history-edit-item select{box-sizing:border-box;width:100%;min-width:0;padding:9px 7px;border:1px solid #c5d9ca;border-radius:8px;font-size:16px;background:white}
+.history-edit-item{display:grid;grid-template-columns:minmax(0,1.5fr) 72px 100px minmax(145px,1fr);gap:7px;margin:8px 0;padding:9px 0;border-top:1px solid #e8efe7}
+.history-revision{border-top:1px solid #dce9dc;padding:10px 0}
+.history-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.history-revision-side{min-width:0;padding:8px;background:#f8fbf7;border-radius:10px}
+.history-revision-side p,.history-revision-side li{font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.history-revision-side ul{padding-left:18px}
+.history-revision h4{margin:5px 0;color:#45694c}
+.history-save{min-height:44px;margin:6px 0;background:#83c694}
+@media(max-width:520px){.history-edit-grid{grid-template-columns:1fr 1fr}.history-edit-item{grid-template-columns:1fr 1fr}.history-edit-item label:first-child{grid-column:1/-1}.history-paid-total{font-size:16px}.history-comparison{grid-template-columns:1fr}}
+</style> 
+</head>
+<body>
+  <div class="app-scroll" id="appScroll">
+  <main>
+  <h1 id="homeTitle" tabindex="-1">🍅 わが家の在庫管理 🥦</h1>
+  <div id="dolphinMessage" style="display:none;">
+  <div class="dolphin-icon">🐬</div>
+  <p id="dolphinText"></p>
+</div>
+    <section id="homePanel" aria-label="ホーム画面">
+      <h2 class="stock-panel-title">BootCamp体験版</h2>
+      <p class="home-intro">サンプルデータで在庫・買い物リスト・購入履歴を操作できます。変更はこのブラウザの体験版に保存されます。</p>
+      <p class="home-intro">レシート撮影・OCRは開発途中のため、体験版では利用できません。</p>
+      <div class="home-grid">
+        <button class="home-tile tile-stock" id="openInventoryButton" type="button">
+          <span class="tile-icon" aria-hidden="true">📦</span>
+          <span class="tile-name">在庫を見る</span>
+          <span class="tile-desc">数量を確認・変更</span>
+        </button>
+        <button class="home-tile tile-shopping" id="openShoppingButton" type="button">
+          <span class="tile-icon" aria-hidden="true">🛒</span>
+          <span class="tile-name">買い物リスト</span>
+          <span class="tile-desc">買い忘れを防ぐ</span>
+        </button>
+        <button class="home-tile tile-history" id="openHistoryButton" type="button">
+          <span class="tile-icon" aria-hidden="true">🧾</span>
+          <span class="tile-name">購入履歴を見る</span>
+          <span class="tile-desc">サンプルの購入記録を確認</span>
+          <span class="tile-status">グラフは準備中</span>
+        </button>
+      </div>
+      <details class="stock-notices">
+        <summary class="stock-notices-head">在庫のお知らせ <span id="stockNoticeCount">0件</span></summary>
+        <ul id="stockNoticeList"></ul>
+        <p id="stockNoticeEmpty">在庫僅少・在庫切れの商品はありません。</p>
+      </details>
+    </section>
+
+    <section id="inventoryPanel" aria-labelledby="inventoryScreenTitle" hidden>
+      <button id="backHomeButton" type="button">← ホームに戻る</button>
+      <h2 id="inventoryScreenTitle" class="stock-panel-title" tabindex="-1">📦 在庫</h2>
+      <div class="inventory-top-actions" aria-label="在庫の操作">
+        <button id="toggleManualStockEntry" class="stock-primary-action" type="button" aria-controls="manualStockEntry" aria-expanded="false">＋ 商品を登録</button>
+        <button id="manageCategoriesInventory" class="category-manage-button" type="button">分類を管理する</button>
+      </div>
+      <section id="manualStockEntry" class="manual-stock-entry" aria-labelledby="manualStockEntryTitle" hidden>
+        <h3 id="manualStockEntryTitle">商品を登録</h3>
+        <form id="form">
+          <div class="stock-editor-grid">
+            <label>商品名<input id="name" maxlength="160" required><small id="newNameError" class="category-field-error" hidden></small></label>
+            <label>数量（個）<input id="quantity" type="number" min="1" value="1" required></label>
+          </div>
+          <p class="field-note">分類は自動で設定します。分類や期限は登録後に「商品情報を編集」から変更できます。</p>
+          <div class="category-manager-actions">
+            <button type="submit">登録する</button>
+            <button id="closeManualStockEntry" class="category-manager-close" type="button">戻る</button>
+          </div>
+          <p id="manualStockStatus" class="stock-save-status" role="status"></p>
+        </form>
+      </section>
+      <section id="inventoryDetails" aria-labelledby="inventoryTitle">
+        <h3 id="inventoryTitle">在庫一覧 <span id="inventoryCount"></span></h3>
+        <div class="stock-save-bar">
+          <p id="inventoryStatus" class="stock-save-status" role="status"></p>
+          <p id="quantityStatus" class="stock-save-status" role="status">数量を変更したら、まとめて保存してください。</p>
+          <button id="saveQuantityButton" type="button" disabled>数量をまとめて保存</button>
+        </div>
+        <p id="inventoryEmpty" class="stock-blank" hidden>登録した商品はありません。</p>
+        <ul id="list"></ul>
+      </section>
+      <details class="stock-notices">
+        <summary class="stock-notices-head">在庫僅少・在庫切れ <span id="inventoryStockNoticeCount">0件</span></summary>
+        <ul id="inventoryStockNoticeList"></ul>
+        <p id="inventoryStockNoticeEmpty">在庫僅少・在庫切れの商品はありません。</p>
+      </details>
+      <details class="expiry-panel" id="expiryPanel" aria-label="食品の期限確認">
+        <summary>期限のお知らせ <span id="expiryCount"></span></summary>
+        <p>期限や購入日をもとに確認を促します。食品の安全性は判定しません。</p>
+        <ul id="expiryAlerts"></ul>
+        <p id="expiryEmpty">現在、確認が必要な食品はありません。</p>
+      </details>
+    </section>
+
+
+    <section id="shoppingPanel" aria-labelledby="shoppingTitle" hidden>
+      <button id="shoppingBackButton" type="button">← ホームに戻る</button>
+      <h2 id="shoppingTitle" class="stock-panel-title" tabindex="-1">🛒 買い物リスト</h2>
+      <div class="inventory-top-actions">
+        <button id="shoppingToggleEntry" class="stock-primary-action" type="button" aria-controls="shoppingEntry" aria-expanded="false">＋ 商品を追加</button>
+      </div>
+      <section id="shoppingEntry" class="manual-stock-entry" hidden>
+        <form id="shoppingForm">
+          <h3>商品を追加</h3>
+          <div class="stock-editor-grid">
+            <label>商品名<input id="shoppingName" maxlength="160" autocomplete="off" aria-describedby="shoppingNameError" required><small id="shoppingNameError" class="category-field-error" hidden></small></label>
+          </div>
+          <div class="category-manager-actions">
+            <button type="submit">追加する</button>
+            <button id="shoppingCloseEntry" class="category-manager-close" type="button">戻る</button>
+          </div>
+        </form>
+      </section>
+      <div class="stock-save-bar">
+        <p class="stock-save-status">買い物リストの変更は操作ごとに保存されます。</p>
+        <p id="shoppingStatus" class="stock-save-status" role="status"></p>
+        <button id="shoppingUndoButton" class="stock-edit-toggle" type="button" hidden>元に戻す</button>
+      </div>
+      <p id="shoppingEmpty" class="stock-blank" hidden>買い物リストに商品はありません。</p>
+      <ul id="shoppingList"></ul>
+    </section>
+
+    <section id="historyPanel" aria-labelledby="historyTitle" hidden>
+      <button id="historyBackButton" type="button">← ホームに戻る</button>
+      <h2 id="historyTitle" class="stock-panel-title" tabindex="-1">🧾 購入履歴</h2>
+      <p>サンプルの購入記録です。内容の確認と訂正を試せます。</p>
+      <div id="historySummary" role="status"></div>
+      <p id="historyEmpty" hidden>まだ購入履歴がありません。レシートを読み取って登録すると、ここに表示されます。</p>
+      <div id="historyList"></div>
+      <p class="history-note">変更はこのブラウザの体験版に保存されます。</p>
+    </section>
+
+    <dialog id="categoryManagerDialog" class="category-manager-dialog" aria-labelledby="categoryManagerTitle">
+      <div>
+        <h2 id="categoryManagerTitle">分類を管理する</h2>
+        <p>分類はここで一覧確認できます。名前の変更・削除・追加を行うと、手動登録と在庫一覧にすぐ反映されます。</p>
+        <div id="categoryManagerList" class="category-manager-list"></div>
+        <button id="addManagedCategory" class="category-add-button" type="button">新しい分類を追加</button>
+        <p id="categoryManagerStatus" role="status" aria-live="polite">登録済みの分類を表示しています。</p>
+        <div class="category-manager-actions">
+          <button id="closeCategoryManager" class="category-manager-close" type="button">閉じる</button>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="categoryEditDialog" class="category-manager-dialog" aria-labelledby="categoryEditTitle">
+      <form id="categoryEditForm">
+        <h2 id="categoryEditTitle">分類名を変更</h2>
+        <label class="category-manager-new" for="categoryEditName">分類名
+          <input id="categoryEditName" type="text" maxlength="40" autocomplete="off" required>
+          <small id="categoryEditError" class="category-field-error" hidden></small>
+        </label>
+        <div class="category-manager-actions">
+          <button id="saveCategoryEdit" type="submit">保存する</button>
+          <button id="cancelCategoryEdit" class="category-manager-close" type="button">キャンセル</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="categoryDeleteDialog" class="category-manager-dialog" aria-labelledby="categoryDeleteTitle">
+      <form id="categoryDeleteForm">
+        <h2 id="categoryDeleteTitle">分類を削除しますか？</h2>
+        <p id="categoryDeleteDescription"></p>
+        <label class="category-manager-new" for="categoryDeleteTarget">移行先の分類
+          <select id="categoryDeleteTarget" required></select>
+          <small id="categoryDeleteError" class="category-field-error" hidden></small>
+        </label>
+        <p>在庫商品と分類記憶は移行先へ引き継ぎます。購入履歴の記録は変更・削除しません。</p>
+        <div class="category-manager-actions">
+          <button id="confirmCategoryDelete" class="category-delete-confirm" type="submit">分類を削除する</button>
+          <button id="cancelCategoryDelete" class="category-manager-close" type="button">キャンセル</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+  </div>
+  <nav id="appNavigation" aria-label="画面メニュー">
+    <div class="app-nav-buttons">
+      <button type="button" data-screen="home" aria-current="page"><span class="app-nav-icon" aria-hidden="true">🏠</span><span>ホーム</span></button>
+      <button type="button" data-screen="inventory"><span class="app-nav-icon" aria-hidden="true">📦</span><span>在庫</span></button>
+      <button type="button" data-screen="shopping"><span class="app-nav-icon" aria-hidden="true">🛒</span><span>買い物</span></button>
+      <button type="button" data-screen="history"><span class="app-nav-icon" aria-hidden="true">🧾</span><span>購入履歴</span></button>
+    </div>
+  </nav>
+
+  <script src="demo-storage.js"></script>
+  <script src="category-store.js"></script>
+  <script src="stock-alerts.js"></script>
+  <script src="shopping-list.js"></script>
+  <script>
+    const items = JSON.parse(
+      window.bootCampStorage.getItem("items") || "[]"
+    );
+const pendingQuantities = new Map();
+// 画面を切り替えても入力欄と未保存の数量は保持する。
+const appScroll = document.getElementById('appScroll');
+const appNavigation = document.getElementById('appNavigation');
+const navButtons = appNavigation.querySelectorAll('[data-screen]');
+const inventoryPanel = document.getElementById('inventoryPanel');
+const screenPanels = {
+  home: document.getElementById('homePanel'),
+  inventory: inventoryPanel,
+  shopping: document.getElementById('shoppingPanel'),
+  history: document.getElementById('historyPanel'),
+};
+const screenTitles = {
+  home: 'homeTitle',
+  inventory: 'inventoryScreenTitle',
+  shopping: 'shoppingTitle',
+  history: 'historyTitle',
+};
+let currentScreen = 'home';
+
+function showScreen(screen) {
+  if (screen === currentScreen) return;
+  for (const [name, panel] of Object.entries(screenPanels)) panel.hidden = name !== screen;
+  for (const button of navButtons) {
+    if (button.dataset.screen === screen) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  }
+  currentScreen = screen;
+  if (screen === 'shopping') shoppingList.sync();
+  if (screen === 'history') renderPurchaseHistory();
+  appScroll.scrollTo(0, 0);
+  const headingId = screenTitles[screen];
+  if (headingId) document.getElementById(headingId).focus({preventScroll: true});
+}
+
+for (const button of navButtons) button.onclick = () => showScreen(button.dataset.screen);
+document.getElementById('openInventoryButton').onclick = () => showScreen('inventory');
+document.getElementById('openShoppingButton').onclick = () => showScreen('shopping');
+document.getElementById('openHistoryButton').onclick = () => showScreen('history');
+for (const id of ['backHomeButton', 'shoppingBackButton', 'historyBackButton']) {
+  document.getElementById(id).onclick = () => showScreen('home');
+}
+
+// 久しぶりにアプリを開いたときのイルカのコメント
+function checkDolphinMessage() {
+  const lastVisit = window.bootCampStorage.getItem("lastVisitDate");
+  const now = Date.now();
+  let message = "";
+
+  if (lastVisit) {
+    const days = Math.floor((now - Number(lastVisit)) / 86400000);
+
+    if (days >= 7) {
+      message = "冷蔵庫の中が心配です。大丈夫かな？";
+    } else if (days >= 5) {
+      message = "もしかして、私のことをお忘れではありませんか？";
+    } else if (days >= 3) {
+      message = "あれ？ 最近お見かけしませんね。";
+    }
+  }
+
+  if (message) {
+    document.getElementById("dolphinText").textContent = message;
+    document.getElementById("dolphinMessage").style.display = "flex";
+  }
+
+  window.bootCampStorage.setItem("lastVisitDate", String(now));
+}
+checkDolphinMessage();
+    // 分類名とIDは在庫データから分けて保存する。IDは名称変更後も維持する。
+    const CategoryStore = window.StockCategoryStore;
+    let managedCategories = CategoryStore.load(window.bootCampStorage);
+    let categoryAliases = CategoryStore.loadAliases(window.bootCampStorage, managedCategories);
+    let categoryLabels = CategoryStore.labelMap(managedCategories);
+    function guessCategory(name) { return CategoryStore.guessCategory(name, managedCategories, categoryAliases); }
+    const CATEGORY_MEMORY_KEY = 'stockAppCategoryMemoryV1';
+    const expiryLabels={use:'消費期限',best:'賞味期限'};
+    function categoryOf(item) { return CategoryStore.resolveId(item.category,managedCategories,categoryAliases) || guessCategory(item.name); }
+    function categoryDisplayLabel(value) {
+      const raw=String(value||'').trim();
+      if(categoryAliases[raw])return categoryAliases[raw].label;
+      const retired=Object.values(categoryAliases).find(alias=>alias.label===raw);
+      if(retired)return retired.label;
+      const id=CategoryStore.resolveId(raw,managedCategories,categoryAliases);
+      return categoryLabels[id]||raw||'分類未記録';
+    }
+    const categoryManagerDialog = document.getElementById('categoryManagerDialog');
+    const categoryManagerList = document.getElementById('categoryManagerList');
+    const categoryManagerStatus = document.getElementById('categoryManagerStatus');
+    const categoryEditDialog = document.getElementById('categoryEditDialog');
+    const categoryEditForm = document.getElementById('categoryEditForm');
+    const categoryEditName = document.getElementById('categoryEditName');
+    const categoryEditError = document.getElementById('categoryEditError');
+    const categoryDeleteDialog = document.getElementById('categoryDeleteDialog');
+    const categoryDeleteForm = document.getElementById('categoryDeleteForm');
+    const categoryDeleteDescription = document.getElementById('categoryDeleteDescription');
+    const categoryDeleteTarget = document.getElementById('categoryDeleteTarget');
+    const categoryDeleteError = document.getElementById('categoryDeleteError');
+    let categoryManagerOpener = null;
+    let categoryEditOpener = null;
+    let categoryDeleteOpener = null;
+    let categoryEditMode;
+    let categoryDeleteId = '';
+
+    function renderCategoryManagerList() {
+      categoryManagerList.replaceChildren();
+      managedCategories.forEach(category=>{
+        const row=document.createElement('div');row.className='category-manager-row';
+        const label=document.createElement('span');label.className='category-manager-label';label.textContent=category.label;
+        const actions=document.createElement('div');actions.className='category-manager-row-actions';
+        const rename=document.createElement('button');rename.type='button';rename.textContent='名称変更';rename.setAttribute('aria-label',`${category.label}の名称変更`);
+        rename.addEventListener('click',()=>openCategoryEdit('rename',category.id,rename));
+        const remove=document.createElement('button');remove.type='button';remove.className='category-delete-button';remove.textContent='削除';remove.setAttribute('aria-label',`${category.label}を削除`);
+        remove.disabled=managedCategories.length<=1;
+        remove.title=remove.disabled?'分類は最低1つ必要です。':'';
+        remove.addEventListener('click',()=>openCategoryDelete(category.id,remove));
+        actions.append(rename,remove);row.append(label,actions);categoryManagerList.append(row);
+      });
+    }
+    function persistCategoryChanges(nextCategories,nextAliases,migration) {
+      const keys=[CategoryStore.STORAGE_KEY];
+      if(nextAliases)keys.push(CategoryStore.ALIASES_KEY);
+      if(migration?.itemsChanged)keys.push('items');
+      if(migration?.memoryChanged)keys.push(CATEGORY_MEMORY_KEY);
+      const previous=keys.map(key=>[key,window.bootCampStorage.getItem(key)]);
+      try {
+        CategoryStore.save(nextCategories,window.bootCampStorage);
+        if(nextAliases)CategoryStore.saveAliases(nextAliases,nextCategories,window.bootCampStorage);
+        if(migration?.itemsChanged)window.bootCampStorage.setItem('items',JSON.stringify(migration.items));
+        if(migration?.memoryChanged)window.bootCampStorage.setItem(CATEGORY_MEMORY_KEY,JSON.stringify(migration.memory));
+      } catch(error) {
+        try {previous.forEach(([key,value])=>{if(value===null)window.bootCampStorage.removeItem(key);else window.bootCampStorage.setItem(key,value);});} catch(restoreError) {}
+        throw error;
+      }
+      if(migration?.itemsChanged)items.splice(0,items.length,...migration.items);
+      managedCategories=nextCategories;
+      if(nextAliases)categoryAliases=nextAliases;
+      categoryLabels=CategoryStore.labelMap(managedCategories);
+      showItems();
+    }
+    function openCategoryManager(event) {
+      categoryManagerOpener=event.currentTarget;
+      renderCategoryManagerList();
+      categoryManagerStatus.textContent='分類の追加・変更・削除は、操作ごとに保存されます。';
+      categoryManagerDialog.showModal();
+    }
+    function openCategoryEdit(mode,categoryId,opener) {
+      categoryEditMode={mode,categoryId};
+      categoryEditOpener=opener;
+      categoryEditName.value=mode==='rename'?managedCategories.find(category=>category.id===categoryId)?.label||'':'';
+      categoryEditError.textContent='';categoryEditError.hidden=true;categoryEditName.removeAttribute('aria-invalid');
+      document.getElementById('categoryEditTitle').textContent=mode==='rename'?'名称変更':'新しい分類を追加';
+      categoryEditDialog.showModal();categoryEditName.focus();
+    }
+    function readRawCategoryMemory() {
+      try {
+        const raw=window.bootCampStorage.getItem(CATEGORY_MEMORY_KEY);
+        if(raw===null)return {value:{},valid:true};
+        const value=JSON.parse(raw);
+        return value&&typeof value==='object'&&!Array.isArray(value)?{value,valid:true}:{value:{},valid:false};
+      } catch(error) { return {value:{},valid:false}; }
+    }
+    function openCategoryDelete(categoryId,opener) {
+      const category=managedCategories.find(entry=>entry.id===categoryId);if(!category)return;
+      categoryDeleteId=categoryId;categoryDeleteOpener=opener;
+      const usageItems=items.filter(item=>categoryOf(item)===categoryId).length;
+      const storedMemory=readRawCategoryMemory();
+      const usageMemory=storedMemory.valid?Object.values(storedMemory.value).filter(value=>CategoryStore.resolveId(value,managedCategories,categoryAliases)===categoryId).length:0;
+      const usageDescription=usageItems||usageMemory
+        ?`在庫商品 ${usageItems}件、分類記憶 ${usageMemory}件で使用中です。`
+        :'現在、在庫商品と分類記憶では使用されていません。';
+      categoryDeleteDescription.textContent=`「${category.label}」を削除します。${usageDescription}移行先を選んでください。`;
+      categoryDeleteTarget.replaceChildren();
+      managedCategories.filter(entry=>entry.id!==categoryId).forEach(entry=>{
+        const option=document.createElement('option');option.value=entry.id;option.textContent=entry.label;categoryDeleteTarget.append(option);
+      });
+      const defaultTarget=managedCategories.find(entry=>entry.id==='pantry'&&entry.id!==categoryId)||managedCategories.find(entry=>entry.id!==categoryId);
+      if(defaultTarget)categoryDeleteTarget.value=defaultTarget.id;
+      categoryDeleteError.textContent='';categoryDeleteError.hidden=true;categoryDeleteTarget.removeAttribute('aria-invalid');
+      categoryDeleteDialog.showModal();
+    }
+    document.getElementById('manageCategoriesInventory').addEventListener('click',openCategoryManager);
+    document.getElementById('closeCategoryManager').addEventListener('click',()=>categoryManagerDialog.close());
+    document.getElementById('addManagedCategory').addEventListener('click',event=>openCategoryEdit('add','',event.currentTarget));
+    categoryManagerDialog.addEventListener('close',()=>{
+      if(categoryManagerOpener){categoryManagerOpener.focus();categoryManagerOpener=null;}
+    });
+    categoryEditDialog.addEventListener('close',()=>{
+      if(categoryEditOpener?.isConnected)categoryEditOpener.focus();
+      else if(categoryManagerDialog.open)document.getElementById('addManagedCategory').focus();
+      categoryEditOpener=null;
+    });
+    document.getElementById('cancelCategoryEdit').addEventListener('click',()=>categoryEditDialog.close());
+    categoryEditForm.addEventListener('submit',event=>{
+      event.preventDefault();
+      const label=CategoryStore.cleanLabel(categoryEditName.value);
+      const duplicateRetiredName=Object.values(categoryAliases).some(alias=>alias.label.normalize('NFKC').toLowerCase()===label.normalize('NFKC').toLowerCase());
+      if(!label||label.length>40){categoryEditName.setAttribute('aria-invalid','true');categoryEditError.textContent='分類名は1〜40文字で入力してください。';categoryEditError.hidden=false;categoryEditName.focus();return;}
+      if(duplicateRetiredName){categoryEditName.setAttribute('aria-invalid','true');categoryEditError.textContent='過去に使われた分類名です。別の名前を入力してください。';categoryEditError.hidden=false;categoryEditName.focus();return;}
+      let next;
+      try {
+        if(categoryEditMode.mode==='add')next=CategoryStore.createCategory(label,managedCategories,categoryAliases);
+        else next=managedCategories.map(category=>category.id===categoryEditMode.categoryId?{...category,label}:({...category}));
+        const validation=CategoryStore.validate(next);
+        if(!validation.valid)throw new Error(validation.message);
+        persistCategoryChanges(next,null,null);
+      } catch(error) {
+        categoryEditName.setAttribute('aria-invalid','true');categoryEditError.textContent=error.message||'保存できませんでした。';categoryEditError.hidden=false;categoryEditName.focus();return;
+      }
+      categoryEditDialog.close();
+      renderCategoryManagerList();
+      categoryManagerStatus.textContent='保存しました。手動登録と在庫一覧に反映されています。';
+    });
+    document.getElementById('cancelCategoryDelete').addEventListener('click',()=>categoryDeleteDialog.close());
+    categoryDeleteDialog.addEventListener('close',()=>{
+      if(categoryDeleteOpener?.isConnected)categoryDeleteOpener.focus();
+      else if(categoryManagerDialog.open)document.getElementById('addManagedCategory').focus();
+      categoryDeleteOpener=null;
+    });
+    categoryDeleteForm.addEventListener('submit',event=>{
+      event.preventDefault();
+      const targetId=categoryDeleteTarget.value;
+      const deletedLabel=managedCategories.find(category=>category.id===categoryDeleteId)?.label||'分類';
+      try {
+        const removed=CategoryStore.removeCategory(categoryDeleteId,targetId,managedCategories,categoryAliases);
+        const storedMemory=readRawCategoryMemory();
+        const migration=CategoryStore.migrateAssignments(categoryDeleteId,targetId,items,storedMemory.value,managedCategories,categoryAliases);
+        if(!storedMemory.valid)migration.memoryChanged=false;
+        persistCategoryChanges(removed.categories,removed.aliases,migration);
+      } catch(error) {
+        categoryDeleteTarget.setAttribute('aria-invalid','true');categoryDeleteError.textContent=error.message||'削除できませんでした。';categoryDeleteError.hidden=false;return;
+      }
+      categoryDeleteDialog.close();
+      renderCategoryManagerList();
+      categoryManagerStatus.textContent=`「${deletedLabel}」を削除し、在庫と分類記憶を移行しました。購入履歴は変更していません。`;
+      categoryDeleteId='';
+    });
+    // 全角英数字と空白だけを整える。丸数字や記号、容量・型番の違いは残す。
+    function normalizeProductName(name) {
+      return String(name || '')
+        .replace(/[\uFF10-\uFF19\uFF21-\uFF3A\uFF41-\uFF5A]/g, char => String.fromCharCode(char.charCodeAt(0) - 0xFEE0))
+        .replace(/[\uFF66-\uFF9F]+/g, kana => kana.normalize('NFKC'))
+        .replace(/\s+/gu, '')
+        .toLowerCase();
+    }
+    function readCategoryMemory() {
+      try {
+        const saved = JSON.parse(window.bootCampStorage.getItem(CATEGORY_MEMORY_KEY) || '{}');
+        if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
+        return Object.fromEntries(Object.entries(saved).map(([name, category])=>[name,CategoryStore.resolveId(category,managedCategories,categoryAliases)])
+          .filter(([name, category])=>name&&category));
+      } catch (error) { return {}; }
+    }
+    function rememberCategory(name, category) {
+      const key = normalizeProductName(name);
+      if (!key || !Object.prototype.hasOwnProperty.call(categoryLabels, category)) return;
+      const memory = Object.assign(Object.create(null), readCategoryMemory());
+      memory[key] = category;
+      window.bootCampStorage.setItem(CATEGORY_MEMORY_KEY, JSON.stringify(memory));
+    }
+    function todayStr(){ const d=new Date(); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'); }
+    function daysFromToday(ymd){
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(ymd||'')) return null;
+      const parts=ymd.split('-').map(Number), today=todayStr().split('-').map(Number);
+      return Math.round((Date.UTC(parts[0],parts[1]-1,parts[2])-Date.UTC(today[0],today[1]-1,today[2]))/86400000);
+    }
+    function expiryStatus(item) {
+      if(Number(item.quantity)<=0 || categoryOf(item)==='daily') return null;
+      if(item.expiryDate){
+        const days=daysFromToday(item.expiryDate);
+        const kind=expiryLabels[item.expiryType]||'登録した期限';
+        if(days!==null && days<0) return `${kind}が${Math.abs(days)}日前に過ぎています。表示・保存状況を確認してください。`;
+        if(days===0) return `${kind}が今日です。確認してください。`;
+        if(days!==null && days<=2) return `${kind}まであと${days}日です。`;
+        return null;
+      }
+      if(['fresh','chilled'].includes(categoryOf(item)) && item.purchasedAt){
+        const age=daysFromToday(item.purchasedAt);
+        if(age!==null && age<=-3) return `購入から${Math.abs(age)}日です。期限未登録のため、状態を確認してみませんか？`;
+      }
+      return null;
+    }
+    function renderExpiryAlerts(){
+      const ul=document.getElementById('expiryAlerts'); ul.replaceChildren();
+      const notices=items.map(item=>({item,message:expiryStatus(item)})).filter(x=>x.message);
+      notices.forEach(({item,message})=>{
+        const li=document.createElement('li');
+        const label=document.createElement('div');label.className='alert-label';label.textContent=item.name;
+        const body=document.createElement('div');body.textContent=message;
+        li.append(label,body);ul.append(li);
+      });
+      document.getElementById('expiryEmpty').hidden=notices.length>0;
+      document.getElementById('expiryCount').textContent=`（${notices.length}件）`;
+    }
+    function renderStockNotices(){
+      const notices = StockAlertRules.notices(items);
+      for (const prefix of ['stockNotice', 'inventoryStockNotice']) {
+        const list = document.getElementById(prefix + 'List');
+        list.replaceChildren();
+        notices.forEach(({item, status, label, quantity, threshold}) => {
+          const row = document.createElement('li');
+          row.className = `stock-notice-${status}`;
+          const name = document.createElement('strong');
+          name.className = 'stock-notice-name';
+          name.textContent = item.name || '商品名未設定';
+          const state = document.createElement('strong');
+          state.className = 'stock-notice-status';
+          state.textContent = `${label} · ${quantity}個（基準 ${threshold}個）`;
+          row.append(name, state);
+          list.append(row);
+        });
+        document.getElementById(prefix + 'Count').textContent = `${notices.length}件`;
+        document.getElementById(prefix + 'Empty').hidden = notices.length > 0;
+      }
+    }
+
+    const quantityStatus = document.getElementById('quantityStatus');
+    const saveQuantityButton = document.getElementById('saveQuantityButton');
+    const inventoryStatus = document.getElementById('inventoryStatus');
+    const manualStockEntry = document.getElementById('manualStockEntry');
+    const toggleManualStockEntry = document.getElementById('toggleManualStockEntry');
+
+    function setManualStockEntry(open) {
+      manualStockEntry.hidden = !open;
+      toggleManualStockEntry.setAttribute('aria-expanded', String(open));
+      if (open) document.getElementById('name').focus();
+      else if (!inventoryPanel.hidden) toggleManualStockEntry.focus();
+    }
+
+    toggleManualStockEntry.onclick = () => setManualStockEntry(manualStockEntry.hidden);
+    document.getElementById('closeManualStockEntry').onclick = () => setManualStockEntry(false);
+
+    function setStockStatus(element, message, error = false) {
+      element.textContent = message;
+      element.classList.toggle('stock-error', error);
+    }
+
+    function updateQuantityStatus() {
+      saveQuantityButton.disabled = pendingQuantities.size === 0;
+      setStockStatus(quantityStatus, pendingQuantities.size
+        ? `未保存の数量変更が${pendingQuantities.size}件あります。`
+        : '数量を変更したら、まとめて保存してください。');
+    }
+
+    function showItems() {
+      const list = document.getElementById('list');
+      list.replaceChildren();
+      document.getElementById('inventoryCount').textContent=`${items.length}種類`;
+      document.getElementById('inventoryEmpty').hidden = items.length > 0;
+      items.forEach((item, index) => {
+        const li = document.createElement('li');
+        li.className = 'stock-item';
+        const head = document.createElement('div');
+        head.className = 'stock-head';
+        const summary = document.createElement('div');
+        summary.className = 'stock-summary';
+        const title = document.createElement('strong');
+        title.textContent = item.name;
+        const expiry = document.createElement('small');
+        expiry.textContent = item.expiryDate
+          ? `${expiryLabels[item.expiryType] || '期限'} ${item.expiryDate}`
+          : '期限未登録';
+        summary.append(title, expiry);
+
+        const controls = document.createElement('div');
+        controls.className = 'stock-controls';
+        const count = document.createElement('output');
+        count.setAttribute('aria-label', `${item.name}の在庫数`);
+        const minus = document.createElement('button');
+        minus.type = 'button';
+        minus.textContent = '－';
+        minus.setAttribute('aria-label', `${item.name}を1個減らす`);
+        const plus = document.createElement('button');
+        plus.type = 'button';
+        plus.textContent = '＋';
+        plus.setAttribute('aria-label', `${item.name}を1個増やす`);
+        const currentQuantity = () => pendingQuantities.get(index) ?? Number(item.quantity);
+        const updateQuantity = () => {
+          const quantity = currentQuantity();
+          count.textContent = `${quantity}個`;
+          minus.disabled = quantity <= 0;
+          li.classList.toggle('stock-pending', pendingQuantities.has(index));
+        };
+        const changeQuantity = adjustment => {
+          const quantity = Math.max(0, currentQuantity() + adjustment);
+          if (quantity === Number(item.quantity)) pendingQuantities.delete(index);
+          else pendingQuantities.set(index, quantity);
+          updateQuantity();
+          updateQuantityStatus();
+        };
+        minus.onclick = () => changeQuantity(-1);
+        plus.onclick = () => changeQuantity(1);
+        updateQuantity();
+        controls.append(minus, count, plus);
+        head.append(summary, controls);
+
+        const category = categoryOf(item);
+        const editButton = document.createElement('button');
+        editButton.type = 'button';
+        editButton.className = 'stock-edit-toggle';
+        editButton.textContent = '商品情報を編集';
+        editButton.setAttribute('aria-label', `${item.name}の商品情報を編集`);
+        const editor = document.createElement('dialog');
+        editor.className = 'stock-editor category-manager-dialog';
+        const heading = document.createElement('h3');
+        heading.id = `stockEditorTitle-${index}`;
+        heading.textContent = `${item.name}の商品情報を編集`;
+        editor.setAttribute('aria-labelledby', heading.id);
+        editButton.onclick = () => {
+          editStatus.textContent = '';
+          editor.showModal();
+        };
+        const fields=document.createElement('div');fields.className='stock-editor-grid';
+        function makeField(caption, input){const label=document.createElement('label');label.textContent=caption;label.appendChild(input);fields.appendChild(label);return input;}
+        const nameInput=document.createElement('input');nameInput.type='text';nameInput.value=item.name;nameInput.maxLength=160;makeField('商品名',nameInput);
+        const catSelect=document.createElement('select');Object.entries(categoryLabels).forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;catSelect.appendChild(option);});catSelect.value=category;
+        makeField('分類',catSelect);
+        const dateInput=document.createElement('input');dateInput.type='date';dateInput.value=item.expiryDate||'';makeField('期限（日付）',dateInput);
+        const typeSelect=document.createElement('select');[['','未設定'],['use','消費期限'],['best','賞味期限']].forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;typeSelect.appendChild(option);});typeSelect.value=item.expiryType||'';makeField('期限の種類',typeSelect);
+        const purchaseInput=document.createElement('input');purchaseInput.type='date';purchaseInput.value=item.purchasedAt||'';makeField('購入日（任意）',purchaseInput);
+        const thresholdInput=document.createElement('input');thresholdInput.type='number';thresholdInput.min='0';thresholdInput.max=String(StockAlertRules.MAX_THRESHOLD);thresholdInput.step='1';thresholdInput.inputMode='numeric';thresholdInput.value=String(StockAlertRules.thresholdFor(item));makeField('在庫僅少の基準数（個）',thresholdInput);
+        const editInputs = [nameInput, catSelect, dateInput, typeSelect, purchaseInput, thresholdInput];
+        const savedValues = editInputs.map(input => input.value);
+        editor.addEventListener('close', () => {
+          editInputs.forEach((input, position) => {
+            input.value = savedValues[position];
+            clearStockFieldError(input);
+          });
+          remove.open = false;
+        });
+        const editStatus = document.createElement('p');
+        editStatus.className = 'stock-save-status';
+        editStatus.setAttribute('role', 'status');
+        const saveButton = document.createElement('button');
+        saveButton.type = 'button';
+        saveButton.textContent = '保存する';
+        saveButton.onclick = () => {
+          const newName = nameInput.value.trim();
+          if (!newName || newName.length > 160) {
+            showStockFieldError(nameInput, '商品名を1〜160文字で入力してください。');
+            return;
+          }
+          if(items.some((other,otherIndex)=>otherIndex!==index&&normalizedName(other.name)===normalizedName(newName))){
+            showStockFieldError(nameInput, '同じ商品名の在庫がすでにあります。');
+            return;
+          }
+          if (dateInput.value && !typeSelect.value) {
+            showStockFieldError(typeSelect, '消費期限か賞味期限を選んでください。');
+            return;
+          }
+          const lowStockThreshold = Number(thresholdInput.value);
+          if (!/^\d+$/.test(thresholdInput.value) || lowStockThreshold > StockAlertRules.MAX_THRESHOLD) {
+            showStockFieldError(thresholdInput, `0〜${StockAlertRules.MAX_THRESHOLD}個の整数で入力してください。`);
+            return;
+          }
+          const updated = {...item, name: newName, category: catSelect.value,
+            expiryDate: dateInput.value, expiryType: typeSelect.value,
+            purchasedAt: purchaseInput.value, lowStockThreshold};
+          const nextItems = items.map((entry, position) => position === index ? updated : entry);
+          const shouldRemember = updated.category !== category || normalizedName(newName) !== normalizedName(item.name);
+          if (!saveItems(nextItems, editStatus)) return;
+          if (shouldRemember) {
+            try {
+              rememberCategory(updated.name, updated.category);
+            } catch (error) {
+              setStockStatus(inventoryStatus, '商品情報は保存されましたが、分類記憶を保存できませんでした。', true);
+              list.children[index]?.querySelector('.stock-edit-toggle').focus();
+              return;
+            }
+          }
+          setStockStatus(inventoryStatus, `「${newName}」の商品情報を保存しました。`);
+          list.children[index]?.querySelector('.stock-edit-toggle').focus();
+        };
+        const backButton = document.createElement('button');
+        backButton.type = 'button';
+        backButton.className = 'category-manager-close';
+        backButton.textContent = '戻る';
+        backButton.onclick = () => editor.close();
+        const actions = document.createElement('div');
+        actions.className = 'category-manager-actions';
+        actions.append(saveButton, backButton);
+
+        const remove = document.createElement('details');
+        const removeSummary = document.createElement('summary');
+        removeSummary.textContent = '商品を削除';
+        const removeButton = document.createElement('button');
+        removeButton.type = 'button';
+        removeButton.className = 'delete-stock';
+        removeButton.textContent = `「${item.name}」を削除する`;
+        removeButton.onclick = () => {
+          if (pendingQuantities.size) {
+            setStockStatus(editStatus, '削除する前に、一覧で数量の変更を保存してください。', true);
+            return;
+          }
+          if (!saveItems(items.filter((_, position) => position !== index), editStatus)) return;
+          setStockStatus(inventoryStatus, `「${item.name}」を削除しました。`);
+          (list.children[index]?.querySelector('.stock-edit-toggle') || toggleManualStockEntry).focus();
+        };
+        remove.append(removeSummary, removeButton);
+        editor.append(heading, fields, actions, remove, editStatus);
+        li.append(head, editButton, editor);
+        list.append(li);
+      });
+      renderExpiryAlerts();
+      renderStockNotices();
+      shoppingList.sync();
+    }
+
+    function showStockFieldError(input, message) {
+      let error = input.nextElementSibling;
+      if (!error) {
+        error = document.createElement('small');
+        error.className = 'category-field-error';
+        input.after(error);
+      }
+      error.setAttribute('role', 'alert');
+      error.textContent = message;
+      error.hidden = false;
+      input.setAttribute('aria-invalid', 'true');
+      input.focus();
+    }
+
+    function clearStockFieldError(input) {
+      if (!input.hasAttribute('aria-invalid')) return;
+      input.removeAttribute('aria-invalid');
+      input.nextElementSibling.hidden = true;
+    }
+
+    inventoryPanel.addEventListener('input', event => clearStockFieldError(event.target));
+
+    function saveItems(nextItems, status, clearPending = false) {
+      try {
+        window.bootCampStorage.setItem('items', JSON.stringify(nextItems));
+      } catch (error) {
+        setStockStatus(status, '保存できませんでした。もう一度保存してください。', true);
+        return false;
+      }
+      items.splice(0, items.length, ...nextItems);
+      if (clearPending) pendingQuantities.clear();
+      showItems();
+      return true;
+    }
+
+    // 変更した数量をまとめて保存する
+    saveQuantityButton.onclick = () => {
+      const nextItems = items.map((item, index) => pendingQuantities.has(index)
+        ? {...item, quantity: pendingQuantities.get(index)} : item);
+      if (!saveItems(nextItems, quantityStatus, true)) return;
+      updateQuantityStatus();
+      setStockStatus(quantityStatus, '数量の変更を保存しました。');
+    };
+
+    document.getElementById('form').onsubmit = event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const nameInput = document.getElementById('name');
+      const name = nameInput.value.trim();
+      if (!name) {
+        showStockFieldError(nameInput, '商品名を入力してください。');
+        return;
+      }
+      if (items.some(item => item.name === name)) {
+        showStockFieldError(nameInput, 'この商品はすでに在庫にあります。');
+        return;
+      }
+      const item = {name, quantity: Number(document.getElementById('quantity').value),
+        category: guessCategory(name), purchasedAt: todayStr(), expiryDate: '', expiryType: ''};
+      if (!saveItems([...items, item], document.getElementById('manualStockStatus'))) return;
+      form.reset();
+      setStockStatus(document.getElementById('manualStockStatus'), '');
+      setManualStockEntry(false);
+      setStockStatus(inventoryStatus, `「${name}」を登録しました。`);
+    };
+
+    const shoppingList = window.mountStockShoppingList({
+      getItems: () => items,
+      normalizeName: normalizeProductName,
+      setStatus: setStockStatus,
+      showFieldError: showStockFieldError,
+      clearFieldError: clearStockFieldError,
+    });
+    showItems();
+
+
+const RECEIPT_HISTORY_KEY = 'stockAppPurchaseHistoryV1';
+const receiptYen = n => '¥' + Number(n).toLocaleString('ja-JP');
+
+function normalizedName(s) {return normalizeProductName(s);}
+function getSavedArray(key){ try {const value=JSON.parse(window.bootCampStorage.getItem(key)||'[]');return Array.isArray(value) ? value : [];} catch(e) {return [];} }
+// 既存形式を保ったまま購入履歴と訂正前後の記録を表示する。
+function snapshotReceipt(record){
+  const snapshot={date:record.date||''};
+  ['subtotal','taxAmount','paidTotal'].forEach(key=>{
+    if(Object.prototype.hasOwnProperty.call(record,key))snapshot[key]=record[key];
+  });
+  snapshot.items=(Array.isArray(record.items)?record.items:[]).map(item=>{
+    const saved={name:item.name||'',quantity:Object.prototype.hasOwnProperty.call(item,'quantity')?item.quantity:null,
+      amount:Object.prototype.hasOwnProperty.call(item,'amount')?item.amount:null,category:item.category||''};
+    ['price','discountAmount','discountRate','discountedPrice'].forEach(key=>{if(Object.prototype.hasOwnProperty.call(item,key))saved[key]=item[key];});
+    return saved;
+  });
+  return snapshot;
+}
+function historyMoneyText(snapshot,key){
+  if(!Object.prototype.hasOwnProperty.call(snapshot,key))return '未記録';
+  return snapshot[key]==null?'未取得':receiptYen(snapshot[key]);
+}
+function appendHistorySnapshot(parent,title,snapshot){
+  const section=document.createElement('section');section.className='history-revision-side';
+  const h=document.createElement('h4');h.textContent=title;section.append(h);
+  const amount=document.createElement('p');amount.textContent=`日付：${snapshot.date||'未記録'} ／ 小計：${historyMoneyText(snapshot,'subtotal')} ／ 消費税：${historyMoneyText(snapshot,'taxAmount')} ／ 支払合計：${historyMoneyText(snapshot,'paidTotal')}`;section.append(amount);
+  const ul=document.createElement('ul');
+  snapshot.items.forEach(item=>{
+    const li=document.createElement('li');
+    const values=[];
+    if(item.price!=null)values.push(`割引前価格 ${receiptYen(item.price)}`);
+    if(item.discountAmount!=null)values.push(`割引額 ${receiptYen(item.discountAmount)}`);
+    if(item.discountRate)values.push(`割引率 ${item.discountRate}`);
+    if(item.discountedPrice!=null)values.push(`割引後価格 ${receiptYen(item.discountedPrice)}`);
+    li.textContent=`${item.name||'商品名未設定'} × ${item.quantity==null?'数量未記録':item.quantity}　${item.amount==null?'金額未記録':receiptYen(item.amount)}　${categoryDisplayLabel(item.category)}${values.length?'　'+values.join(' ／ '):''}`;
+    ul.append(li);
+  });
+  section.append(ul);parent.append(section);
+}
+const historyDrafts = new Map();
+
+function makeHistoryCorrectionEditor(record, draftKey){
+  if (historyDrafts.has(draftKey)) return historyDrafts.get(draftKey);
+  const details=document.createElement('details');details.className='history-correction';
+  details.addEventListener('input', () => historyDrafts.set(draftKey, details));
+  const summary=document.createElement('summary');summary.textContent='購入記録を訂正';details.append(summary);
+  const note=document.createElement('p');note.className='history-note';note.textContent='訂正前の値を履歴に残します。ここでの訂正は購入履歴のみを更新し、現在の在庫数は変更しません。';details.append(note);
+  const grid=document.createElement('div');grid.className='history-edit-grid';
+  function addField(parent,labelText,value,type='number'){
+    const label=document.createElement('label');label.textContent=labelText;
+    const input=document.createElement('input');input.type=type;input.value=value??'';
+    if(type==='number'){input.min='0';input.max='50000000';input.step='1';input.inputMode='numeric';}
+    label.append(input);parent.append(label);return input;
+  }
+  const dateInput=addField(grid,'購入日',record.date||'','date');
+  const subtotalInput=addField(grid,'小計（円）',record.subtotal);
+  const taxInput=addField(grid,'消費税（円）',record.taxAmount);
+  const paidInput=addField(grid,'税込支払合計（円）',record.paidTotal);
+  details.append(grid);
+  const rows=[];
+  (Array.isArray(record.items)?record.items:[]).forEach(item=>{
+    const row=document.createElement('div');row.className='history-edit-item';
+    const name=addField(row,'商品名',item.name||'','text');name.maxLength=160;
+    const quantity=addField(row,'数量',item.quantity);
+    const amount=addField(row,'行金額（円）',item.amount);
+    const categoryLabel=document.createElement('label');categoryLabel.textContent='分類';
+    const category=document.createElement('select');
+    if(!item.category){const option=document.createElement('option');option.value='';option.textContent='未記録のまま';category.append(option);}
+    Object.entries(categoryLabels).forEach(([key,label])=>{const option=document.createElement('option');option.value=key;option.textContent=label;category.append(option);});
+    const originalCategory=item.category||'';
+    if(originalCategory&&!Object.prototype.hasOwnProperty.call(categoryLabels,originalCategory)){const option=document.createElement('option');option.value=originalCategory;option.textContent=categoryDisplayLabel(originalCategory);category.append(option);}
+    category.value=originalCategory;
+    categoryLabel.append(category);row.append(categoryLabel);details.append(row);
+    rows.push({name,quantity,amount,category,originalCategory,originalItem:item});
+  });
+  const save=document.createElement('button');save.type='button';save.className='history-save';save.textContent='訂正内容を保存';
+  save.addEventListener('click',()=>{
+    const date=dateInput.value;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){alert('購入日を確認してください。');return;}
+    const yenValue=input=>input.value===''?null:(/^\d+$/.test(input.value)&&Number(input.value)<=50000000?Number(input.value):NaN);
+    const optionalHistoryYen=(input,key)=>input.value===''?Object.prototype.hasOwnProperty.call(record,key)?null:undefined:(/^\d+$/.test(input.value)&&Number(input.value)<=50000000?Number(input.value):NaN);
+    const subtotal=optionalHistoryYen(subtotalInput,'subtotal'),taxAmount=optionalHistoryYen(taxInput,'taxAmount'),paidTotal=optionalHistoryYen(paidInput,'paidTotal');
+    if([subtotal,taxAmount,paidTotal].some(Number.isNaN)){alert('小計・消費税・税込支払合計は0〜50,000,000円の整数で入力してください。空欄は未取得になります。');return;}
+    const correctedItems=[];
+    for(let i=0;i<rows.length;i++){
+      const row=rows[i],quantity=Number(row.quantity.value),amount=yenValue(row.amount),name=String(row.name.value||'').trim();
+      if(!name||name.length>160||!Number.isInteger(quantity)||quantity<1||quantity>999||amount===null||Number.isNaN(amount)||(!Object.prototype.hasOwnProperty.call(categoryLabels,row.category.value)&&row.category.value!==row.originalCategory)){
+        alert(`${i+1}行目の商品名・数量・金額・分類を確認してください。`);return;
+      }
+      const corrected={name,quantity,amount,category:row.category.value};
+      ['price','discountAmount','discountRate','discountedPrice'].forEach(key=>{
+        if(Object.prototype.hasOwnProperty.call(row.originalItem,key))corrected[key]=row.originalItem[key];
+      });
+      correctedItems.push(corrected);
+    }
+    const history=getSavedArray(RECEIPT_HISTORY_KEY);
+    const index=history.findIndex(entry=>record.id?entry.id===record.id:entry.savedAt===record.savedAt&&entry.date===record.date);
+    if(index<0){alert('購入履歴が見つかりません。画面を開き直してください。');return;}
+    const target=history[index],before=snapshotReceipt(target);
+    const after={date,items:correctedItems};
+    if(subtotal!==undefined)after.subtotal=subtotal;
+    if(taxAmount!==undefined)after.taxAmount=taxAmount;
+    if(paidTotal!==undefined)after.paidTotal=paidTotal;
+    if(JSON.stringify(before)===JSON.stringify(snapshotReceipt(after))){alert('訂正する内容がありません。');return;}
+    const corrections=Array.isArray(target.corrections)?target.corrections.slice():[];
+    corrections.push({correctedAt:new Date().toISOString(),before,after});
+    Object.assign(target,after,{corrections});
+    try{window.bootCampStorage.setItem(RECEIPT_HISTORY_KEY,JSON.stringify(history));}
+    catch(error){alert('訂正を保存できませんでした。ブラウザの保存容量を確認してください。');return;}
+    historyDrafts.delete(draftKey);
+    renderPurchaseHistory();
+    appScroll.scrollTo(0, 0);
+  });
+  details.append(save);return details;
+}
+function renderPurchaseHistory(){
+  const historyRecords=getSavedArray(RECEIPT_HISTORY_KEY).filter(x=>x && typeof x==='object');
+  document.getElementById('historyEmpty').hidden=historyRecords.length>0;
+  document.getElementById('historySummary').textContent=`保存済みレシート：${historyRecords.length}件`;
+  const list=document.getElementById('historyList');list.replaceChildren();
+  // 保存済みの登録日時があれば新しい順に並べる。
+  const ordered=historyRecords.map((record,index)=>({record,index}))
+    .sort((a,b)=>String(b.record.savedAt||'').localeCompare(String(a.record.savedAt||'')));
+  ordered.forEach(({record,index})=>{
+    const draftKey = record.id || JSON.stringify([record.savedAt, record.date, index]);
+    const card=document.createElement('article');card.className='history-card';
+    const header=document.createElement('div');header.className='history-card-head';
+    const head=document.createElement('h3');
+    head.textContent=`${record.date||'購入日未設定'} の購入`;
+    const paid=document.createElement('div');paid.className='history-paid-total';
+    const hasPaidTotal=Object.prototype.hasOwnProperty.call(record,'paidTotal');
+    paid.textContent=!hasPaidTotal?'未記録':record.paidTotal==null?'未取得':receiptYen(record.paidTotal);
+    const paidCaption=document.createElement('small');paidCaption.textContent='実際の税込支払額';paid.append(paidCaption);
+    header.append(head,paid);
+    const items=Array.isArray(record.items)?record.items:[];
+    const summary=document.createElement('p');summary.textContent=`${items.length}種類・${items.reduce((n,it)=>n+(Number(it.quantity)||0),0)}点`;
+    const ul=document.createElement('ul');
+    items.forEach(item=>{
+      const li=document.createElement('li');
+      const name=document.createElement('span');name.textContent=String(item.name||'商品名未設定');
+      const price=document.createElement('small');price.textContent=`×${item.quantity==null?'数量未記録':item.quantity}　${item.amount==null?'金額未記録':receiptYen(item.amount)}`;
+      li.append(name,price);ul.appendChild(li);
+      const discountDetails=[];
+      if(item.price!=null)discountDetails.push(`割引前価格 ${receiptYen(item.price)}`);
+      if(item.discountAmount!=null)discountDetails.push(`割引額 ${receiptYen(item.discountAmount)}`);
+      if(item.discountRate)discountDetails.push(`割引率 ${item.discountRate}`);
+      if(item.discountedPrice!=null)discountDetails.push(`割引後価格 ${receiptYen(item.discountedPrice)}`);
+      if(discountDetails.length){const note=document.createElement('small');note.textContent=discountDetails.join(' ／ ');li.append(note);}
+    });
+    const itemDetails=document.createElement('details');const itemSummary=document.createElement('summary');itemSummary.textContent=`購入商品 ${items.length}種類`;itemDetails.append(itemSummary,ul);
+    card.append(header,summary,itemDetails,makeHistoryCorrectionEditor(record, draftKey));
+    if(Array.isArray(record.corrections)&&record.corrections.length){
+      const changes=document.createElement('details');changes.className='history-changes';
+      const changesSummary=document.createElement('summary');changesSummary.textContent=`訂正履歴 ${record.corrections.length}件`;changes.append(changesSummary);
+      record.corrections.forEach((change,index)=>{
+        const revision=document.createElement('details');revision.className='history-revision';
+        const revisionSummary=document.createElement('summary');revisionSummary.textContent=`${index+1}回目：${new Date(change.correctedAt).toLocaleString('ja-JP')}`;revision.append(revisionSummary);
+        const compare=document.createElement('div');compare.className='history-comparison';
+        appendHistorySnapshot(compare,'訂正前',change.before||{date:'',items:[]});
+        appendHistorySnapshot(compare,'訂正後',change.after||{date:'',items:[]});
+        revision.append(compare);changes.append(revision);
+      });
+      card.append(changes);
+    }
+    list.appendChild(card);
+  });
+}
+  </script>
+</body>
+</html>
