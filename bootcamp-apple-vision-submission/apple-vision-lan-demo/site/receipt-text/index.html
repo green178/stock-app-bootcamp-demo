@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Macでレシートを読み取る</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; padding:16px max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)); font:16px/1.6 system-ui,sans-serif; color:#244c31; background:#f1f8ef; }
+  main { max-width:560px; margin:0 auto; }
+  h1 { font-size:1.35rem; }
+  h2 { font-size:1.1rem; }
+  p, dl { margin:12px 0; }
+  .actions { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+  button,.file-button { display:inline-flex; align-items:center; justify-content:center; min-height:46px; padding:8px 14px; font:inherit; font-weight:650; color:#244c31; background:#d5ead5; border:1px solid #9bb49d; border-radius:12px; cursor:pointer; }
+  .file-button:focus-within { outline:2px solid #386d4b; }
+  .file-button input { position:absolute; inline-size:1px; block-size:1px; opacity:0; }
+  button:disabled { opacity:.55; cursor:default; }
+  #preview { display:block; max-width:100%; max-height:40vh; object-fit:contain; margin:0 auto; }
+  dl { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:5px 12px; background:white; border-radius:12px; padding:12px; }
+  dd { margin:0; font-variant-numeric:tabular-nums; }
+  #receipt-text { display:block; width:100%; margin:4px 0 0; padding:8px; border:1px solid #9bb49d; border-radius:8px; font:inherit; }
+  #receipt-text-form label { font-weight:650; }
+  .result { padding:12px; background:white; border-radius:12px; }
+  #drop-zone { padding:10px; border:1px dashed #9bb49d; border-radius:12px; }
+  #drop-zone.is-dragging { background:#d5ead5; }
+  .line-detail { display:block; color:#526b58; font-size:.8rem; }
+  #raw-details > summary { min-height:44px; padding:8px 0; cursor:pointer; font-weight:650; }
+  #raw-result { display:block; box-sizing:border-box; width:100%; margin:8px 0; padding:8px; border:1px solid #9bb49d; border-radius:8px; font:inherit; }
+  .result li { padding:4px 0; overflow-wrap:anywhere; white-space:pre-wrap; }
+  .receipt-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(40px,.35fr) minmax(50px,.55fr) minmax(55px,.6fr); gap:5px; align-items:center; }
+  .receipt-grid > * { min-width:0; overflow-wrap:anywhere; }
+  .receipt-grid > :not(:first-child) { text-align:right; font-variant-numeric:tabular-nums; }
+  .receipt-list { border:1px solid #dcebd9; border-radius:10px; background:#fff; }
+  .receipt-column-head { position:sticky; top:0; z-index:1; padding:6px 8px; border-radius:9px 9px 0 0; font-size:.84rem; background:#e6f2e4; }
+  .receipt-entry { padding:4px 8px; border-bottom:1px solid #e6f2e4; }
+  .receipt-entry button { width:100%; justify-content:flex-end; min-height:44px; padding:3px; line-height:1.3; overflow-wrap:anywhere; scroll-margin-top:2.5rem; }
+  .receipt-entry button:first-child { justify-content:flex-start; text-align:left; }
+  .receipt-entry .receipt-uncertain { color:#744a19; background:#fff5e5; font-size:.87em; }
+  .receipt-entry p { text-align:right; margin:2px 0; font-size:.85rem; }
+  .receipt-entry small { display:block; color:#815523; }
+  .receipt-check { display:flex; align-items:center; gap:8px; min-height:44px; line-height:1.35; overflow-wrap:anywhere; }
+  .receipt-check input { width:20px; height:20px; flex:none; margin:0; accent-color:#386d4b; }
+  .receipt-entry .receipt-check { font-size:.9rem; }
+  .receipt-entry .stock-choice-note { text-align:left; }
+  #tax-details { margin:10px 0; }
+  #receipt-summary { padding:8px; background:#f4faf2; border-top:1px solid #dcebd9; }
+  #receipt-summary p { margin:3px 0; }
+  .receipt-totals { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px; }
+  .receipt-totals button { min-height:44px; padding-inline:8px; font-size:.9rem; }
+  .receipt-paid { width:100%; font-size:1.15rem; justify-content:space-between; }
+  #receipt-summary .actions { margin:6px 0 0; }
+  #receipt-summary .registration-actions > button { flex:1; }
+  .registration-actions #confirm-receipt { background:#386d4b; color:white; }
+  #registration-problems { color:#744a19; font-size:.9rem; overflow-wrap:anywhere; }
+  #registration-problems ul, #review-warnings ul { margin:4px 0; padding-inline-start:1.35em; }
+  #registration-problems li, #review-warnings li { padding:2px 0; }
+  #result { margin-top:12px; }
+  .receipt-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .receipt-fields label { display:grid; gap:3px; min-width:0; font-size:.9rem; }
+  .receipt-fields input:not([type=checkbox]), .receipt-fields select { width:100%; min-width:0; font:inherit; font-size:16px; min-height:40px; padding:4px; border:1px solid #9bb49d; border-radius:6px; }
+  .receipt-fields input[type=checkbox] { width:22px; height:22px; }
+  dialog { width:min(94vw,560px); max-height:86dvh; overflow:auto; border:1px solid #9bb49d; border-radius:12px; color:#244c31; }
+  dialog::backdrop { background:#172b1d70; }
+  #review-warnings { color:#815523; font-size:.85rem; }
+  [hidden] { display:none !important; }
+</style>
+<script defer src="../ai-receipt.js"></script>
+<script defer src="../category-store.js"></script>
+<script defer src="receipt-structure.js"></script>
+<script defer src="receipt-review.js"></script>
+<script defer src="vision-intake.js"></script>
+</head>
+<body>
+<main>
+  <h1>Macでレシートを読み取る</h1>
+  <p>架空レシートのみ使用してください。画像はこのWi-Fi内のMacに送られ、Apple Visionが読み取ります。</p>
+  <div class="actions">
+    <label class="file-button">撮影する<input id="camera" type="file" accept="image/*" capture="environment"></label>
+    <label class="file-button">画像を選ぶ<input id="photos" type="file" accept="image/*"></label>
+  </div>
+  <img id="preview" alt="照合用のレシート画像" hidden>
+  <p id="status" role="status">撮影できます。確定すると自動で読み取りを始めます。</p>
+  <p id="scan-timing" role="status" hidden></p>
+  <button id="open-existing-receipt" type="button" hidden>購入履歴を開く</button>
+  <section id="review" class="result" tabindex="-1" aria-label="レシートの登録確認" hidden>
+    <div class="actions">
+      <button id="edit-store" type="button">店舗名は要確認</button>
+      <button id="edit-date" type="button">購入日は要確認</button>
+    </div>
+    <div class="actions">
+      <button id="add-item" type="button">＋ 商品を追加</button>
+      <button id="undo-item" type="button" disabled>訂正を元に戻す</button>
+    </div>
+    <p id="stock-choice-hint" hidden>チェックを入れた商品は在庫と購入履歴に、チェックのない商品は購入履歴に登録します。</p>
+    <div class="receipt-list" role="group" aria-label="商品明細">
+      <div class="receipt-grid receipt-column-head"><span>商品名</span><span>数量</span><span>単価</span><span>金額</span></div>
+      <div id="receipt-items"></div>
+    </div>
+    <details id="tax-details">
+      <summary>税額の詳細を確認・修正する</summary>
+      <div id="tax-fields" class="receipt-fields"></div>
+    </details>
+    <div id="receipt-summary">
+      <div id="receipt-amounts" aria-live="polite"></div>
+      <div id="registration-problems" role="status" hidden><ul></ul></div>
+      <details id="review-warnings" hidden><summary id="warning-title">要確認</summary><ul id="warning-list"></ul></details>
+      <label class="receipt-check" id="receipt-confirmation" hidden>
+        <input type="checkbox" id="receipt-reviewed">レシートの内容を確認しました
+      </label>
+      <p id="receipt-stock-summary" aria-live="polite" hidden></p>
+      <label class="receipt-check" id="receipt-history-only" hidden>
+        <input type="checkbox" id="confirm-history-only">購入履歴のみに登録することを確認しました
+      </label>
+      <div class="actions">
+        <button id="confirm-receipt" type="button">原本と照合してJSONを生成</button>
+        <button id="cancel-review" type="button">確認をキャンセル</button>
+      </div>
+      <p id="review-status" role="status"></p>
+      <button id="open-matching-receipt" type="button" hidden>購入履歴を開く</button>
+      <textarea id="export-json" aria-label="確認済みレシートJSON" rows="5" readonly hidden></textarea>
+      <button id="copy-export" type="button" hidden>確認済みJSONをコピー</button>
+    </div>
+  </section>
+  <dialog id="receipt-editor" aria-labelledby="editor-title">
+    <h2 id="editor-title">訂正する</h2>
+    <div id="editor-fields" class="receipt-fields"></div>
+    <p id="crop-result" role="status"></p>
+    <div id="editor-actions" class="actions"></div>
+  </dialog>
+</main>
+</body>
+</html>
