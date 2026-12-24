@@ -450,6 +450,30 @@
 })(typeof globalThis==='object'?globalThis:this);
 
 </script>
+<style>
+#shoppingPanel[hidden],#shoppingPanel [hidden]{display:none!important}
+#shoppingPanel h2,#shoppingPanel h3{color:#416b4d}
+#shoppingBack{background:#e6f1e5;color:#416f4e;margin:8px 0 12px}
+#shoppingForm{display:grid;grid-template-columns:minmax(0,1fr) 88px;gap:8px;align-items:end;margin:0 0 12px}
+#shoppingForm label,#shoppingPanel .shop-qty{display:grid;gap:5px;min-width:0;font-size:13px;color:#45634d}
+#shoppingPanel input:not([type=checkbox]){width:100%;min-width:0;box-sizing:border-box;padding:10px 8px}
+#shoppingForm button{grid-column:1/-1}
+.shop-row{display:grid;grid-template-columns:minmax(0,1fr) 76px auto;align-items:center;gap:8px;margin:8px 0;padding:10px 8px;border:1px solid #dbe8d9;border-radius:12px;background:#fff}
+.shop-check{display:flex;gap:8px;align-items:center;overflow-wrap:anywhere;min-width:0;font-weight:bold;color:#315c43}
+#shoppingPanel input[type=checkbox]{appearance:auto;-webkit-appearance:checkbox;accent-color:#4c8b5a;width:24px;height:24px;flex:none;margin:0;padding:0}
+.shop-row.is-checked{background:#eef7ec}
+.shop-row button,.shop-suggestion button{font-size:13px;padding:10px 8px;min-height:40px}
+.shop-row .shop-delete{background:#fbe8e9;color:#963b47}
+.shop-suggestion,.shop-done{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #dbe8d9;overflow-wrap:anywhere}
+.shop-suggestion small,.shop-done small{display:block;color:#526b58;font-size:12px}
+.shop-suggestion button{flex:none;background:#e8f2fc;color:#496b8e}
+#shoppingActions button,#shoppingClearDone{display:block;width:100%;margin-top:10px}
+#shoppingApply{background:#4c8b5a}
+#shoppingAlready,#shoppingClearDone{background:#e7efe6;color:#315c43}
+#shoppingStatus{font-size:14px;line-height:1.6;color:#315c43}
+#shoppingStatus[data-error=true]{color:#963b47}
+@media(max-width:360px){.shop-row{grid-template-columns:minmax(0,1fr) 64px auto;gap:5px;padding:8px 5px}}
+</style>
 </head>
 <body>
   <main>
@@ -467,6 +491,11 @@
           <span class="tile-icon" aria-hidden="true">📦</span>
           <span class="tile-name">在庫を見る</span>
           <span class="tile-desc">数量を確認・変更</span>
+        </button>
+        <button class="home-tile tile-shopping" id="openShoppingButton" type="button">
+          <span class="tile-icon" aria-hidden="true">🛒</span>
+          <span class="tile-name">買い物リスト</span>
+          <span class="tile-desc" id="shoppingHomeCount">買うものを確認・在庫に反映</span>
         </button>
         <button class="home-tile tile-history" id="openHistoryButton" type="button">
           <span class="tile-icon" aria-hidden="true">🧾</span>
@@ -592,6 +621,35 @@
     </section>
 
 
+    <section id="shoppingPanel" aria-label="買い物リスト" hidden>
+      <button id="shoppingBack" type="button">← ホームに戻る</button>
+      <h2>🛒 買い物リスト</h2>
+      <p class="field-note">買った商品にチェックを入れ、実際に購入した数量を確認してから在庫に反映できます。</p>
+      <form id="shoppingForm">
+        <label>商品名<input id="shoppingName" maxlength="160" placeholder="例：卵" required></label>
+        <label>購入予定数<input id="shoppingQty" type="number" inputmode="numeric" min="1" max="999" step="1" value="1" required></label>
+        <button type="submit">＋ 追加</button>
+      </form>
+      <details id="shoppingSuggestions" open>
+        <summary>在庫切れ・在庫僅少から追加 <span id="shoppingSuggestionCount"></span></summary>
+        <p id="shoppingSuggestionEmpty" class="field-note">追加できる候補はありません。</p>
+        <div id="shoppingSuggestionRows"></div>
+      </details>
+      <h3>買うもの <span id="shoppingProgress"></span></h3>
+      <p id="shoppingEmpty" class="field-note">買うものを追加してください。</p>
+      <div id="shoppingRows"></div>
+      <div id="shoppingActions" hidden>
+        <button id="shoppingApply" type="button">チェックした商品を在庫に反映</button>
+        <button id="shoppingAlready" type="button">在庫に登録済み → 反映せず完了</button>
+        <p class="field-note">レシート・JANで登録した商品は、反映せず完了を選んでください。購入金額・購入履歴は作成しません。</p>
+      </div>
+      <details id="shoppingDonePanel" hidden>
+        <summary>完了した商品 <span id="shoppingDoneCount"></span></summary>
+        <div id="shoppingDoneRows"></div>
+        <button id="shoppingClearDone" type="button">完了した商品をリストから消す</button>
+      </details>
+      <p id="shoppingStatus" role="status" aria-live="polite"></p>
+    </section>
     <section id="historyPanel" aria-label="購入履歴">
       <button id="historyBackButton" type="button">← ホームに戻る</button>
       <h2 style="color:#4c8b5a;font-size:1.25rem">🧾 購入履歴</h2>
@@ -2229,7 +2287,7 @@ render();
 </script>
 <script>
 document.getElementById('resetPublicTrial').onclick=()=>{
-  if(!confirm('この体験版で保存した在庫・購入履歴・分類をすべて消しますか？'))return;
+  if(!confirm('この体験版で保存した在庫・買い物リスト・購入履歴・分類をすべて消しますか？'))return;
   try{for(const key of Object.keys(localStorage)){if(key.startsWith('stockPublicDemo20261224_'))localStorage.removeItem(key);}location.reload();}catch(e){alert('保存データを消せませんでした。');}
 };
 document.getElementById('batchDemoPhoto').onclick=async()=>{
@@ -2239,6 +2297,110 @@ document.getElementById('batchDemoPhoto').onclick=async()=>{
   const file=new File([bytes],'sample-jan-3.png',{type:'image/png'});
   await picker.onchange({target:{files:[file],value:''}});
 };
+</script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const key='stockPublicDemo20261224_shopping';
+const invKey='stockPublicDemo20261224_items';
+let shopping=getSavedArray(key);
+const node=(tag,text,parent)=>{const e=document.createElement(tag);if(text!==null)e.textContent=text;if(parent)parent.append(e);return e;};
+const msg=(text,error=false)=>{$('shoppingStatus').textContent=text;$('shoppingStatus').dataset.error=String(error);};
+const validQty=q=>Number.isInteger(q)&&q>=1&&q<=999;
+const isOpen=x=>x.state==='todo'||x.state==='checked';
+const validName=name=>typeof name==='string'&&name.trim()&&name.length<=160&&normalizedName(name);
+const match=(x,name)=>normalizedName(x.name)===normalizedName(name);
+const freshId=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+function save(next){
+  try{localStorage.setItem(key,JSON.stringify(next));}
+  catch(e){msg('買い物リストを保存できませんでした。',true);return false;}
+  shopping=next;render();return true;
+}
+function add(name,qty){
+  name=name.trim();
+  if(!validName(name)||!validQty(qty)){msg('商品名と1〜999個の数量を入力してください。',true);return false;}
+  const existing=shopping.find(x=>isOpen(x)&&match(x,name));
+  if(existing){msg('すでにリストにあります。数量はリストで変更できます。',true);return false;}
+  if(!save([...shopping,{id:freshId(),name,qty,state:'todo'}]))return false;
+  msg(name+'を追加しました。');return true;
+}
+function change(id,patch){
+  return save(shopping.map(x=>x.id===id?{...x,...patch}:x));
+}
+function clearRows(id){$(id).replaceChildren();return $(id);}
+function render(){
+  const active=shopping.filter(isOpen),checked=active.filter(x=>x.state==='checked'),done=shopping.filter(x=>!isOpen(x));
+  $('shoppingHomeCount').textContent=active.length?active.length+'種類・買うものを確認':'買うものを確認・在庫に反映';
+  $('shoppingProgress').textContent=active.length?'（'+checked.length+'/'+active.length+'種類チェック済み）':'';
+  $('shoppingEmpty').hidden=active.length>0;
+  $('shoppingActions').hidden=!checked.length;
+  const rows=clearRows('shoppingRows');
+  for(const x of active){
+    const row=node('div',null,rows);row.className='shop-row'+(x.state==='checked'?' is-checked':'');
+    const label=node('label',null,row);label.className='shop-check';
+    const check=node('input',null,label);check.type='checkbox';check.checked=x.state==='checked';check.setAttribute('aria-label',x.name+'を購入済みにする');
+    node('span',x.name,label);
+    check.onchange=()=>{if(!change(x.id,{state:check.checked?'checked':'todo'}))check.checked=!check.checked;else msg('');};
+    const qlabel=node('label','購入数',row);qlabel.className='shop-qty';
+    const q=node('input',null,qlabel);q.type='number';q.min=1;q.max=999;q.step=1;q.inputMode='numeric';q.value=x.qty;q.setAttribute('aria-label',x.name+'の購入数');
+    q.onchange=()=>{const qty=Number(q.value);if(!validQty(qty)){q.value=x.qty;msg('数量は1〜999個で入力してください。',true);return;}if(!change(x.id,{qty}))q.value=x.qty;else msg('');};
+    const del=node('button','削除',row);del.type='button';del.className='shop-delete';del.setAttribute('aria-label',x.name+'をリストから削除');del.onclick=()=>{if(save(shopping.filter(y=>y.id!==x.id)))msg('削除しました。');};
+  }
+  const suggestions=StockAlertRules.notices(items).filter(({item})=>validName(item.name)&&!shopping.some(x=>match(x,item.name)));
+  $('shoppingSuggestionEmpty').hidden=!!suggestions.length;
+  $('shoppingSuggestionCount').textContent='（'+suggestions.length+'種類）';
+  const sr=clearRows('shoppingSuggestionRows');
+  for(const {item,label,quantity,threshold} of suggestions){
+    const row=node('div',null,sr);row.className='shop-suggestion';
+    const desc=node('div',item.name,row);node('small',label+'・在庫 '+quantity+'個',desc);
+    const btn=node('button','＋ 追加',row);btn.type='button';btn.setAttribute('aria-label',item.name+'を買い物リストに追加');btn.onclick=()=>add(item.name,Math.min(999,Math.max(1,threshold+1-quantity)));
+  }
+  $('shoppingDonePanel').hidden=!done.length;$('shoppingDoneCount').textContent='（'+done.length+'種類）';
+  const dr=clearRows('shoppingDoneRows');
+  for(const x of done){
+    const row=node('div',null,dr);row.className='shop-done';
+    const name=node('div',x.name+' × '+x.qty,row);
+    node('small',x.state==='reflected'?'在庫に反映済み':'在庫には追加せず完了',name);
+  }
+}
+$('shoppingForm').onsubmit=e=>{e.preventDefault();if(add($('shoppingName').value,Number($('shoppingQty').value))){$('shoppingName').value='';$('shoppingQty').value='1';}};
+$('openShoppingButton').onclick=()=>{homePanel.style.display='none';$('shoppingPanel').hidden=false;render();msg('');window.scrollTo(0,0);};
+$('shoppingBack').onclick=()=>{$('shoppingPanel').hidden=true;homePanel.style.display='block';window.scrollTo(0,0);};
+$('shoppingClearDone').onclick=()=>{if(save(shopping.filter(isOpen)))msg('完了した商品を消しました。在庫は変更されていません。');};
+$('shoppingAlready').onclick=()=>{
+  const selected=shopping.filter(x=>x.state==='checked');if(!selected.length)return;
+  if(!confirm(selected.length+'種類を在庫に追加せず完了しますか？'))return;
+  if(save(shopping.map(x=>x.state==='checked'?{...x,state:'already'}:x))){$('shoppingDonePanel').open=true;msg('買い物を完了しました。在庫数は変更していません。');}
+};
+$('shoppingApply').onclick=()=>{
+  const selected=shopping.filter(x=>x.state==='checked');if(!selected.length)return;
+  if(pendingQuantities.size){msg('在庫の未保存の変更を先に保存してください。',true);return;}
+  if(selected.some(x=>!validName(x.name)||!validQty(x.qty))){msg('商品名と購入数を確認してください。',true);return;}
+  if(!confirm(selected.length+'種類（合計'+selected.reduce((n,x)=>n+x.qty,0)+'個）を在庫に追加しますか？ レシート・JANで登録済みの商品は追加しないでください。'))return;
+  const nextItems=items.map(x=>({...x}));
+  for(const x of selected){
+    const matches=nextItems.filter(it=>match(it,x.name));
+    if(matches.length>1){msg(x.name+'の在庫が複数あります。在庫画面で商品名を確認してください。',true);return;}
+    if(matches.length===1){const it=matches[0];it.quantity=Math.max(0,Number(it.quantity)||0)+x.qty;it.purchasedAt=todayStr();}
+    else nextItems.push({name:x.name,quantity:x.qty,category:rememberedCategory(x.name)||guessCategory(x.name),purchasedAt:todayStr(),expiryDate:'',expiryType:''});
+  }
+  const nextShopping=shopping.map(x=>x.state==='checked'?{...x,state:'reflected'}:x);
+  let oldItems,oldShopping;
+  try{
+    oldItems=localStorage.getItem(invKey);oldShopping=localStorage.getItem(key);
+    if(JSON.stringify(JSON.parse(oldItems||'[]'))!==JSON.stringify(items)||JSON.stringify(JSON.parse(oldShopping||'[]'))!==JSON.stringify(shopping)){msg('別の画面でデータが変更されています。ページを再読み込みしてから反映してください。',true);return;}
+    localStorage.setItem(invKey,JSON.stringify(nextItems));
+    try{localStorage.setItem(key,JSON.stringify(nextShopping));}
+    catch(e){if(oldItems===null)localStorage.removeItem(invKey);else localStorage.setItem(invKey,oldItems);throw e;}
+  }catch(e){msg('保存に失敗しました。在庫数を確認してから再試行してください。',true);return;}
+  shopping=nextShopping;items.splice(0,items.length,...nextItems);showItems();render();
+  $('shoppingDonePanel').open=true;
+  msg(selected.length+'種類を在庫に反映しました。同じ商品は再反映できません。');
+};
+document.addEventListener('stockInventoryUpdated',render);
+render();
+})();
 </script>
 </body>
 </html>
